@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plant Growth vs Light Wavelength</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+    body{
+        font-family: Arial, sans-serif;
+        background:#111;
+        color:white;
+        text-align:center;
+        padding:20px;
+    }
+
+    h1{
+        margin-bottom:10px;
+    }
+
+    .container{
+        width:90%;
+        max-width:900px;
+        margin:auto;
+    }
+
+    canvas{
+        background:white;
+        border-radius:10px;
+        padding:10px;
+    }
+
+    .slider-container{
+        margin-top:30px;
+    }
+
+    input[type=range]{
+        width:80%;
+    }
+
+    .prediction{
+        margin-top:20px;
+        font-size:1.3rem;
+    }
+
+    .box{
+        background:#1d1d1d;
+        padding:20px;
+        border-radius:15px;
+        margin-top:20px;
+    }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+    <h1>Plant Growth vs Light Wavelength</h1>
+    <p>Interactive Regression Model</p>
+
+    <div class="box">
+        <canvas id="growthChart"></canvas>
+    </div>
+
+    <div class="box slider-container">
+
+        <h2>Select Wavelength</h2>
+
+        <input type="range" id="waveSlider"
+               min="450"
+               max="660"
+               step="1"
+               value="550">
+
+        <p>
+            Wavelength:
+            <span id="waveValue">550</span> nm
+        </p>
+
+        <div class="prediction">
+            Predicted Growth:
+            <span id="growthPrediction">6.0</span> cm
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+/////////////////////////////////////////////////////
+// DATA
+/////////////////////////////////////////////////////
+
+const wavelengths = [450, 550, 660];
+const growth = [4.0, 6.0, 9.0];
+
+/////////////////////////////////////////////////////
+// LINEAR REGRESSION
+/////////////////////////////////////////////////////
+
+function linearRegression(x, y){
+
+    const n = x.length;
+
+    let sumX = 0;
+    let sumY = 0;
+    let sumXY = 0;
+    let sumXX = 0;
+
+    for(let i = 0; i < n; i++){
+
+        sumX += x[i];
+        sumY += y[i];
+        sumXY += x[i] * y[i];
+        sumXX += x[i] * x[i];
+    }
+
+    const slope =
+        (n * sumXY - sumX * sumY) /
+        (n * sumXX - sumX * sumX);
+
+    const intercept =
+        (sumY - slope * sumX) / n;
+
+    return {slope, intercept};
+}
+
+const regression = linearRegression(wavelengths, growth);
+
+/////////////////////////////////////////////////////
+// PREDICTION FUNCTION
+/////////////////////////////////////////////////////
+
+function predictGrowth(wavelength){
+
+    return regression.slope * wavelength + regression.intercept;
+}
+
+/////////////////////////////////////////////////////
+// CREATE REGRESSION LINE DATA
+/////////////////////////////////////////////////////
+
+const regressionX = [];
+const regressionY = [];
+
+for(let w = 450; w <= 660; w += 5){
+
+    regressionX.push(w);
+    regressionY.push(predictGrowth(w));
+}
+
+/////////////////////////////////////////////////////
+// CHART
+/////////////////////////////////////////////////////
+
+const ctx = document.getElementById('growthChart');
+
+const chart = new Chart(ctx, {
+
+    type: 'scatter',
+
+    data: {
+
+        datasets: [
+
+            {
+                label: 'Experimental Data',
+
+                data: wavelengths.map((w, i) => ({
+                    x: w,
+                    y: growth[i]
+                })),
+
+                pointRadius: 8,
+                backgroundColor: 'red'
+            },
+
+            {
+                label: 'Regression Line',
+
+                type: 'line',
+
+                data: regressionX.map((w, i) => ({
+                    x: w,
+                    y: regressionY[i]
+                })),
+
+                borderColor: 'cyan',
+                borderWidth: 3,
+                fill: false,
+                tension: 0.2,
+                pointRadius: 0
+            }
+        ]
+    },
+
+    options: {
+
+        responsive: true,
+
+        plugins: {
+
+            legend: {
+                labels: {
+                    color: 'black'
+                }
+            }
+        },
+
+        scales: {
+
+            x: {
+
+                title: {
+                    display: true,
+                    text: 'Wavelength (nm)',
+                    color:'black'
+                },
+
+                ticks:{
+                    color:'black'
+                }
+            },
+
+            y: {
+
+                title: {
+                    display: true,
+                    text: 'Plant Growth (cm)',
+                    color:'black'
+                },
+
+                ticks:{
+                    color:'black'
+                }
+            }
+        }
+    }
+});
+
+/////////////////////////////////////////////////////
+// SLIDER INTERACTION
+/////////////////////////////////////////////////////
+
+const slider = document.getElementById('waveSlider');
+const waveValue = document.getElementById('waveValue');
+const growthPrediction = document.getElementById('growthPrediction');
+
+slider.addEventListener('input', () => {
+
+    const wavelength = Number(slider.value);
+
+    const predicted =
+        predictGrowth(wavelength).toFixed(2);
+
+    waveValue.textContent = wavelength;
+    growthPrediction.textContent = predicted;
+});
+
+</script>
+
+</body>
+</html>
